@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bufet — Buyurtma paneli</title>
+  <style>
+    :root {
+      --blue: #079bd3;
+      --blue-dark: #087eae;
+      --ink: #17212b;
+      --muted: #6b7785;
+      --line: #dce5eb;
+      --bg: #f2f6f9;
+      --green: #159b62;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px;
+      background: radial-gradient(circle at top left, #e3f5fc, transparent 35%), var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .app { max-width: 900px; margin: 0 auto; }
+    .window {
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid #d9e2e8;
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(24, 57, 77, .12);
+    }
+    .topbar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 18px;
+      background: #f8fbfd;
+      border-bottom: 1px solid var(--line);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .red { background: #f15d5d; } .yellow { background: #f4c542; } .green { background: #38bd7a; }
+    .file-name {
+      margin-left: 8px; padding: 7px 12px; flex: 1;
+      border: 1px solid var(--line); border-radius: 7px;
+      color: #53616d; font-size: 13px; font-weight: 700;
+      background: white;
+    }
+    .content { padding: 26px clamp(16px, 4vw, 38px) 30px; }
+    .heading {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: clamp(20px, 3vw, 26px); }
+    .clock {
+      color: var(--green); font-weight: 800; font-variant-numeric: tabular-nums;
+      background: #eaf8f1; padding: 9px 13px; border-radius: 9px;
+      font-size: 14px;
+    }
+    .hint { color: var(--muted); font-size: 13px; margin: -10px 0 18px; }
+    .products { display: grid; gap: 12px; }
+    .product {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center; gap: 18px;
+      padding: 15px 17px;
+      border: 1px solid var(--line); border-radius: 13px;
+      background: #fff; transition: border-color .2s, box-shadow .2s;
+    }
+    .product:focus-within, .product:hover {
+      border-color: #8bd4ef; box-shadow: 0 5px 18px rgba(0, 145, 200, .08);
+    }
+    .product-info { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .food-icon {
+      display: grid; place-items: center; flex: 0 0 44px; height: 44px;
+      border-radius: 12px; background: #e8f7fd; font-size: 23px;
+    }
+    .product-name { font-weight: 800; margin-bottom: 5px; }
+    .price { color: var(--muted); font-size: 13px; }
+    .quantity {
+      display: flex; align-items: center; gap: 9px;
+      padding: 5px; border: 1px solid var(--line); border-radius: 10px;
+      background: #f8fafb;
+    }
+    .qty-btn {
+      width: 31px; height: 31px; border: 0; border-radius: 7px;
+      background: white; color: var(--blue-dark); font-size: 20px;
+      font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px #d5e0e6;
+    }
+    .qty-btn:hover { background: #e5f6fc; }
+    .qty-input {
+      width: 34px; border: 0; outline: 0; text-align: center;
+      background: transparent; font-size: 15px; font-weight: 800; color: var(--ink);
+    }
+    .line-total {
+      min-width: 112px; text-align: right; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary {
+      margin-top: 22px; padding: 18px 20px;
+      border-radius: 13px; background: #f5f9fb; border: 1px solid var(--line);
+    }
+    .sum-row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+    .sum-row span:first-child { color: #586875; }
+    .sum-row strong { font-variant-numeric: tabular-nums; }
+    .discount { color: var(--green); }
+    .grand-total {
+      margin-top: 9px; padding-top: 13px; border-top: 1px dashed #cbd8df;
+      font-size: 19px; font-weight: 800;
+    }
+    .grand-total span:last-child { color: var(--blue-dark); }
+    .order-btn {
+      width: 100%; margin-top: 18px; padding: 15px 20px;
+      border: 0; border-radius: 11px; background: linear-gradient(135deg, #0aa9e1, #0789c2);
+      color: white; font-size: 16px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 7px 16px rgba(0, 145, 200, .22);
+      transition: transform .15s, filter .15s;
+    }
+    .order-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .order-btn:active { transform: translateY(0); }
+    .orders { margin-top: 25px; }
+    .orders h2 { margin: 0 0 12px; font-size: 18px; }
+    .order-list { display: grid; gap: 10px; }
+    .order-card {
+      padding: 14px 16px; border: 1px solid var(--line);
+      border-radius: 11px; background: white;
+    }
+    .order-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .order-date { color: var(--muted); font-size: 12px; }
+    .order-items { color: #52616d; font-size: 13px; line-height: 1.6; }
+    .order-final { margin-top: 8px; text-align: right; font-weight: 800; color: var(--blue-dark); }
+    .empty-orders { color: var(--muted); font-size: 13px; padding: 14px; border: 1px dashed #cbd8df; border-radius: 10px; }
+    .notification {
+      position: fixed; top: 18px; right: 18px; z-index: 10;
+      max-width: min(360px, calc(100vw - 36px));
+      padding: 14px 18px; border-radius: 11px; color: white;
+      background: #159b62; box-shadow: 0 10px 28px rgba(0,0,0,.18);
+      font-weight: 700; opacity: 0; transform: translateY(-12px);
+      pointer-events: none; transition: opacity .25s, transform .25s;
+    }
+    .notification.show { opacity: 1; transform: translateY(0); }
+    .notification.error { background: #d94b4b; }
+    @media (max-width: 600px) {
+      body { padding: 12px 9px; }
+      .content { padding: 20px 13px; }
+      .product { grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
+      .line-total { grid-column: 1 / -1; text-align: right; min-width: 0; }
+      .heading { align-items: flex-start; flex-direction: column; }
+      .clock { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div id="notification" class="notification" role="status" aria-live="polite"></div>
+
+  <main class="app">
+    <section class="window">
+      <div class="topbar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <div class="file-name">bufet.html — Buyurtma paneli</div>
+      </div>
+
+      <div class="content">
+        <div class="heading">
+          <h1>🍽️ Mahsulotlar</h1>
+          <div class="clock">Soat: <span id="clock">--:--:--</span></div>
+        </div>
+        <p class="hint">Kerakli mahsulot miqdorini + va − tugmalari orqali tanlang.</p>
+
+        <div id="products" class="products"></div>
+
+        <section class="summary" aria-label="Buyurtma hisobi">
+          <div class="sum-row"><span>Jami:</span><strong id="subtotal">0 so‘m</strong></div>
+          <div class="sum-row discount"><span>Chegirma (50 000 so‘mdan oshsa 10%):</span><strong id="discount">0 so‘m</strong></div>
+          <div class="sum-row grand-total"><span>To‘lanadi:</span><span id="total">0 so‘m</span></div>
+        </section>
+
+        <button id="orderButton" class="order-btn" type="button">Buyurtma berish</button>
+
+        <section class="orders">
+          <h2>📋 Yuborilgan buyurtmalar</h2>
+          <div id="orderList" class="order-list">
+            <div class="empty-orders">Hozircha buyurtmalar yo‘q.</div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Mahsulotlar obyektlardan tashkil topgan massivda saqlanadi.
+    const products = [
+      { id: 1, nom: "Somsa", narx: 6000, son: 0, icon: "🥟" },
+      { id: 2, nom: "Choy", narx: 2000, son: 0, icon: "🍵" },
+      { id: 3, nom: "Shirinlik", narx: 4500, son: 0, icon: "🍰" },
+      { id: 4, nom: "Salat", narx: 7000, son: 0, icon: "🥗" }
+    ];
+
+    const productsContainer = document.querySelector("#products");
+    const subtotalElement = document.querySelector("#subtotal");
+    const discountElement = document.querySelector("#discount");
+    const totalElement = document.querySelector("#total");
+    const orderList = document.querySelector("#orderList");
+    const notification = document.querySelector("#notification");
+
+    const money = (amount) => amount.toLocaleString("uz-UZ") + " so‘m";
+
+    // Callback funksiyasi yordamida mahsulotlar HTML ko‘rinishida chiqariladi.
+    function renderProducts(callback) {
+      productsContainer.innerHTML = products.map(callback).join("");
+    }
+
+    function productTemplate(product) {
+      return `
+        <article class="product">
+          <div class="product-info">
+            <div class="food-icon">${product.icon}</div>
+            <div>
+              <div class="product-name">${product.nom}</div>
+              <div class="price">${money(product.narx)} / dona</div>
+            </div>
+          </div>
+          <div class="quantity" aria-label="${product.nom} miqdori">
+            <button class="qty-btn" type="button" data-action="minus" data-id="${product.id}" aria-label="Kamaytirish">−</button>
+            <input class="qty-input" type="number" min="0" max="99" value="${product.son}"
+              data-id="${product.id}" aria-label="${product.nom} soni">
+            <button class="qty-btn" type="button" data-action="plus" data-id="${product.id}" aria-label="Ko‘paytirish">+</button>
+          </div>
+          <div class="line-total">${money(product.narx * product.son)}</div>
+        </article>`;
+    }
+
+    function calculateTotal() {
+      // reduce — barcha tanlangan mahsulotlar summasini hisoblaydi.
+      const subtotal = products.reduce((sum, product) => sum + product.narx * product.son, 0);
+      const discount = subtotal > 50000 ? subtotal * 0.10 : 0;
+      return { subtotal, discount, total: subtotal - discount };
+    }
+
+    function updateSummary() {
+      const result = calculateTotal();
+      subtotalElement.textContent = money(result.subtotal);
+      discountElement.textContent = "− " + money(result.discount);
+      totalElement.textContent = money(result.total);
+      renderProducts(productTemplate);
+    }
+
+    // Mahsulot sonini o‘zgartirish va hisobni yangilash.
+    function changeQuantity(id, amount) {
+      const product = products.find(item => item.id === Number(id));
+      if (!product) return;
+      product.son = Math.max(0, Math.min(99, product.son + amount));
+      updateSummary();
+    }
+
+    // Tugmalar uchun click hodisasi.
+    productsContainer.addEventListener("click", function(event) {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const amount = button.dataset.action === "plus" ? 1 : -1;
+      changeQuantity(button.dataset.id, amount);
+    });
+
+    // Input hodisasi: sonni klaviaturadan ham kiritish mumkin.
+    productsContainer.addEventListener("input", function(event) {
+      if (!event.target.matches(".qty-input")) return;
+      const product = products.find(item => item.id === Number(event.target.dataset.id));
+      if (!product) return;
+      product.son = Math.max(0, Math.min(99, parseInt(event.target.value, 10) || 0));
+      updateSummary();
+    });
+
+    // Change hodisasi: maydon qiymati tasdiqlanganda ham hisob qayta tekshiriladi.
+    productsContainer.addEventListener("change", function(event) {
+      if (!event.target.matches(".qty-input")) return;
+      const product = products.find(item => item.id === Number(event.target.dataset.id));
+      if (!product) return;
+      product.son = Math.max(0, Math.min(99, parseInt(event.target.value, 10) || 0));
+      updateSummary();
+    });
+
+    let notificationTimer;
+    function showNotification(message, isError = false) {
+      notification.textContent = message;
+      notification.classList.toggle("error", isError);
+      notification.classList.add("show");
+      clearTimeout(notificationTimer);
+      notificationTimer = setTimeout(() => notification.classList.remove("show"), 5000);
+    }
+
+    // Buyurtma yuborish: bo‘sh buyurtma tekshiriladi va sana Date orqali olinadi.
+    function sendOrder(onSuccess) {
+      const selectedProducts = products.filter(product => product.son > 0);
+      if (selectedProducts.length === 0) {
+        showNotification("Iltimos, avval kamida bitta mahsulot tanlang!", true);
+        return;
+      }
+
+      const result = calculateTotal();
+      const orderDate = new Date();
+      const dateText = orderDate.toLocaleString("uz-UZ");
+      const itemsText = selectedProducts
+        .map(product => `${product.nom} — ${product.son} dona × ${money(product.narx)}`)
+        .join("<br>");
+
+      const orderHTML = `
+        <article class="order-card">
+          <div class="order-head">
+            <strong>Buyurtma #${document.querySelectorAll(".order-card").length + 1}</strong>
+            <span class="order-date">${dateText}</span>
+          </div>
+          <div class="order-items">${itemsText}</div>
+          ${result.discount > 0 ? `<div class="order-items discount">Chegirma: − ${money(result.discount)}</div>` : ""}
+          <div class="order-final">Jami: ${money(result.total)}</div>
+        </article>`;
+
+      // Buyurtma matni sahifaga qo‘shiladi.
+      const emptyMessage = orderList.querySelector(".empty-orders");
+      if (emptyMessage) emptyMessage.remove();
+      orderList.insertAdjacentHTML("afterbegin", orderHTML);
+
+      // Yuborilgan buyurtmadan keyin tanlangan sonlar nolga qaytariladi.
+      products.forEach(product => product.son = 0);
+      updateSummary();
+      if (typeof onSuccess === "function") onSuccess();
+    }
+
+    // Callback: buyurtma muvaffaqiyatli saqlangach xabar ko‘rsatadi.
+    document.querySelector("#orderButton").addEventListener("click", function() {
+      sendOrder(() => showNotification("✓ Buyurtma muvaffaqiyatli yuborildi!"));
+    });
+
+    // Joriy vaqt setInterval yordamida har soniyada yangilanadi.
+    function updateClock() {
+      document.querySelector("#clock").textContent =
+        new Date().toLocaleTimeString("uz-UZ", { hour12: false });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Sahifa ochilganda mahsulotlarni chiqarish.
+    updateSummary();
+  </script>
+</body>
+</html>
